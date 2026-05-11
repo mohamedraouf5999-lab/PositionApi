@@ -15,15 +15,15 @@ namespace PositionsApi.Controllers
             _service = service;
         }
             
-            
+
         [HttpGet] //get all positions
         public IActionResult GetAll()
         {
             var data = _service.GetAll();
             return Ok(data);
         }
-            
            
+            
         [HttpPost]  //add new position
         public IActionResult Add(Position pos)
         {
