@@ -1,5 +1,9 @@
 using Microsoft.Data.SqlClient;
+using System.Linq;
 using PositionApi.Models;
+using PositionApi.Infrastructure;
+
+
 
 
 namespace PositionsApi.Services
@@ -63,7 +67,6 @@ namespace PositionsApi.Services
 
             var dLat = (lat2 - lat1) * Math.PI / 180;
             var dLon = (lon2 - lon1) * Math.PI / 180;
-
             var a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
                     Math.Cos(lat1 * Math.PI / 180) *
                     Math.Cos(lat2 * Math.PI / 180) *
