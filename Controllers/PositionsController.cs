@@ -1,55 +1,67 @@
 using Microsoft.AspNetCore.Mvc;
 using PositionApi.Models;
-using PositionsApi.Services;
-using PositionApi.Infrastructure;
+using PositionApi.Services;
 
+namespace PositionApi.Controllers;
 
-
-
-namespace PositionsApi.Controllers
+[ApiController]
+[Route("api/[controller]")]
+public class PositionsController : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class PositionsController : ControllerBase
+    private readonly IPositionService _service;
+    private readonly ILogger<PositionsController> _logger;
+
+    public PositionsController(
+        IPositionService service,
+        ILogger<PositionsController> logger)
     {
-        private readonly PositionService _service;
+        _service = service;
+        _logger = logger;
+    }
 
-        public PositionsController(PositionService service)
+    [HttpGet]
+    [ProducesResponseType(typeof(IReadOnlyList<Position>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAll(CancellationToken ct)
+    {
+        var data = await _service.GetAllAsync(ct);
+        return Ok(data);
+    }
+
+    [HttpPost]
+    [ProducesResponseType(typeof(Position), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Add(Position position, CancellationToken ct)
+    {
+
+        var created = await _service.AddAsync(position, ct);
+
+        if (!created)
         {
-            _service = service;
+            return Conflict(new
+            {
+                message = $"A position named '{position.Name}' already exists."
+            });
         }
-            
 
-        [HttpGet] //get all positions
-        public IActionResult GetAll()
+        return CreatedAtAction(nameof(GetAll), null, position);
+    }
+
+    [HttpGet("{name}/distance")]
+    [ProducesResponseType(typeof(IReadOnlyList<DistanceResult>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetDistance(string name, CancellationToken ct)
+    {
+        var result = await _service.GetDistancesAsync(name, ct);
+
+        if (result is null)
         {
-            var data = _service.GetAll();
-            return Ok(data);
+            return NotFound(new
+            {
+                message = $"Position '{name}' was not found."
+            });
         }
-           
-            
-        [HttpPost]  //add new position
-        public IActionResult Add(Position pos)
-        {
-            if (string.IsNullOrWhiteSpace(pos.Name))
-                return BadRequest("Name is required");
 
-            if (pos.Lat < -90 || pos.Lat > 90)
-                return BadRequest("Latitude must be between -90 and 90");
-
-            if (pos.Lon < -180 || pos.Lon > 180)
-                return BadRequest("Longitude must be between -180 and 180");
-
-            _service.Add(pos);
-            return Ok("Added successfully");
-            
-            //get distance
-        }
-        [HttpGet("{name}/distance")] 
-        public IActionResult GetDistance(string name)
-        {
-            var result = _service.GetDistances(name);
-            return Ok(result);
-        }
+        return Ok(result);
     }
 }
